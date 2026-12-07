@@ -13,12 +13,16 @@ public class PedidoProducer {
     }
 
     public void enviarPedido(Pedido pedido) {
-
         rabbitTemplate.convertAndSend(
-            RabbitMQConfig.PEDIDOS_QUEUE,
-            pedido
+                RabbitMQConfig.DIRECT_EXCHANGE_PEDIDOS,
+                RabbitMQConfig.ROUTING_KEY_PEDIDO,
+                pedido
         );
 
-        System.out.println("Pedido enviado a RabbitMQ: " + pedido);
+        System.out.println("Pedido enviado a RabbitMQ exchange '"
+                + RabbitMQConfig.DIRECT_EXCHANGE_PEDIDOS
+                + "' con routing key '"
+                + RabbitMQConfig.ROUTING_KEY_PEDIDO
+                + "': " + pedido);
     }
 }

@@ -1,6 +1,11 @@
 package com.example.minipedidos;
 
-import org.springframework.amqp.core.*;
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -8,17 +13,17 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
-    // Constantes de colas principales
+    // Colas principales
     public static final String PEDIDOS_QUEUE = "pedidos.cola";
     public static final String NOTIFICACIONES_QUEUE = "notificaciones.cola";
     public static final String FACTURACION_QUEUE = "facturacion.cola";
 
-    // Constantes de Dead Letter Queues (DLQ)
+    // Dead Letter Queues (DLQ)
     public static final String DLQ_PEDIDOS = "pedidos.dlq";
     public static final String DLQ_NOTIFICACIONES = "notificaciones.dlq";
     public static final String DLQ_FACTURACION = "facturacion.dlq";
 
-    // Exchanges (Direct y Topic) y DLX
+    // Exchanges y DLX
     public static final String DIRECT_EXCHANGE_PEDIDOS = "pedidos.exchange";
     public static final String TOPIC_EXCHANGE_EVENTOS = "eventos.topic.exchange";
     public static final String DLX_PEDIDOS = "pedidos.dlx";
@@ -28,10 +33,10 @@ public class RabbitMQConfig {
     public static final String ROUTING_KEY_NOTIFICACION = "notificacion.*";
     public static final String ROUTING_KEY_FACTURA = "factura.#";
     public static final String ROUTING_KEY_ERROR = "pedidos.error";
+    public static final String ROUTING_KEY_NOTIFICACION_ERROR = "notificacion.error";
+    public static final String ROUTING_KEY_FACTURA_ERROR = "factura.error";
 
-    // Declaracion de colas principales
-    // CAMBIO: pedidos.cola ahora apunta al DLX, asi los mensajes rechazados
-    // (basicNack con requeue=false) terminan en pedidos.dlq
+    // Colas principales conectadas a DLX
     @Bean
     public Queue pedidosQueue() {
         return QueueBuilder.durable(PEDIDOS_QUEUE)
@@ -42,15 +47,21 @@ public class RabbitMQConfig {
 
     @Bean
     public Queue notificacionesQueue() {
-        return QueueBuilder.durable(NOTIFICACIONES_QUEUE).build();
+        return QueueBuilder.durable(NOTIFICACIONES_QUEUE)
+                .deadLetterExchange(DLX_PEDIDOS)
+                .deadLetterRoutingKey(ROUTING_KEY_NOTIFICACION_ERROR)
+                .build();
     }
 
     @Bean
     public Queue facturacionQueue() {
-        return QueueBuilder.durable(FACTURACION_QUEUE).build();
+        return QueueBuilder.durable(FACTURACION_QUEUE)
+                .deadLetterExchange(DLX_PEDIDOS)
+                .deadLetterRoutingKey(ROUTING_KEY_FACTURA_ERROR)
+                .build();
     }
 
-    // Declaracion de Dead Letter Queues (DLQs)
+    // DLQs
     @Bean
     public Queue pedidosDeadLetterQueue() {
         return QueueBuilder.durable(DLQ_PEDIDOS).build();
@@ -66,7 +77,7 @@ public class RabbitMQConfig {
         return QueueBuilder.durable(DLQ_FACTURACION).build();
     }
 
-    // Declaracion de Exchanges
+    // Exchanges
     @Bean
     public DirectExchange pedidosDirectExchange() {
         return new DirectExchange(DIRECT_EXCHANGE_PEDIDOS);
@@ -82,7 +93,7 @@ public class RabbitMQConfig {
         return new DirectExchange(DLX_PEDIDOS);
     }
 
-    // Bindings (Vinculaciones)
+    // Bindings principales
     @Bean
     public Binding pedidosBinding() {
         return BindingBuilder.bind(pedidosQueue())
@@ -104,7 +115,7 @@ public class RabbitMQConfig {
                 .with(ROUTING_KEY_FACTURA);
     }
 
-    // Bindings para las DLQ
+    // Bindings DLQ
     @Bean
     public Binding pedidosDeadLetterBinding() {
         return BindingBuilder.bind(pedidosDeadLetterQueue())
@@ -116,17 +127,16 @@ public class RabbitMQConfig {
     public Binding notificacionesDeadLetterBinding() {
         return BindingBuilder.bind(notificacionesDeadLetterQueue())
                 .to(pedidosDeadLetterExchange())
-                .with("notificacion.error");
+                .with(ROUTING_KEY_NOTIFICACION_ERROR);
     }
 
     @Bean
     public Binding facturacionDeadLetterBinding() {
         return BindingBuilder.bind(facturacionDeadLetterQueue())
                 .to(pedidosDeadLetterExchange())
-                .with("factura.error");
+                .with(ROUTING_KEY_FACTURA_ERROR);
     }
 
-    // Convertidor de mensajes JSON
     @Bean
     public JacksonJsonMessageConverter jacksonMessageConverter() {
         return new JacksonJsonMessageConverter();

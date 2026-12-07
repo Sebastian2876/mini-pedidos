@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Pattern;
 public class QueueRequestDto {
 
     @NotBlank(message = "El nombre de la cola no puede estar vacío")
-    @Pattern(regexp = "^[a-zA-Z0-9.-_]+$", message = "El nombre de la cola contiene caracteres no válidos")
+    @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "El nombre de la cola contiene caracteres no válidos")
     private String name;
 
     private boolean durable = true;

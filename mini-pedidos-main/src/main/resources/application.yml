@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: mini-pedidos
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        acknowledge-mode: manual
+
+rabbitmq:
+  exchanges:
+    main: pedidos.main.exchange
+    dlx: pedidos.dlx.exchange
+  queues:
+    pedidos: pedidos.queue
+    pedidos-dlq: pedidos.dlq
+    notificaciones: notificaciones.queue
+    notificaciones-dlq: notificaciones.dlq
+  routing-keys:
+    pedidos: pedidos.routing.key
+    pedidos-dlq: pedidos.dlq.routing.key
+    notificaciones: notificaciones.routing.key
+    notificaciones-dlq: notificaciones.dlq.routing.key
+
+sqs:
+  endpoint: ${SQS_ENDPOINT:http://localhost:9324}
+  queue-url: ${SQS_QUEUE_URL:http://localhost:9324/000000000000/pedidos-mini}
