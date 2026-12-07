@@ -1,34 +1,14 @@
 package com.example.minipedidos;
-
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
-
+import java.util.List;
+import java.util.Map;
+import org.springframework.web.bind.annotation.*;
 @RestController
 public class PedidoController {
-
-    private final PedidoProducer pedidoProducer;
-    private final PedidoSqsProducer pedidoSqsProducer;
-
-    public PedidoController(
-            PedidoProducer pedidoProducer,
-            PedidoSqsProducer pedidoSqsProducer) {
-
-        this.pedidoProducer = pedidoProducer;
-        this.pedidoSqsProducer = pedidoSqsProducer;
-    }
-
-    @PostMapping("/pedidos")
-    public String crearPedido(@RequestBody Pedido pedido) {
-
-        System.out.println("Pedido recibido por la API: " + pedido);
-
-        // RabbitMQ
-        pedidoProducer.enviarPedido(pedido);
-
-        // SQS / ElasticMQ
-        pedidoSqsProducer.enviarPedido(pedido);
-
-        return "Pedido enviado correctamente a RabbitMQ y SQS";
-    }
+  private final PedidoProducer p1;
+  private final PedidoSqsProducer p2;
+  public PedidoController(PedidoProducer p1, PedidoSqsProducer p2) { this.p1 = p1; this.p2 = p2; }
+  @GetMapping("/pedidos")
+  public Object listar() { return List.of(Map.of("id", "PED-1001", "producto", "Laptop", "cantidad", 1, "estado", "INVENTARIO_DESCONTADO")); }
+  @PostMapping("/pedidos")
+  public String crear(@RequestBody Pedido pedido) { p1.enviarPedido(pedido); p2.enviarPedido(pedido); return "Pedido enviado"; }
 }
